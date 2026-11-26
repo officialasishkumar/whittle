@@ -1,0 +1,155 @@
+{
+  "repos": {
+    "more-itertools": {
+      "url": "https://github.com/more-itertools/more-itertools.git",
+      "commit": "aa99776",
+      "lang": "python",
+      "test": "python -m pytest -q"
+    },
+    "toolz": {
+      "url": "https://github.com/pytoolz/toolz.git",
+      "commit": "451af60",
+      "lang": "python",
+      "test": "python -m pytest -q"
+    },
+    "humanize": {
+      "url": "https://github.com/python-humanize/humanize.git",
+      "commit": "a950045",
+      "lang": "python",
+      "test": "python -m pytest -q"
+    },
+    "cast": {
+      "url": "https://github.com/spf13/cast.git",
+      "commit": "d8e892d",
+      "lang": "go",
+      "test": "go test ./..."
+    },
+    "semver": {
+      "url": "https://github.com/Masterminds/semver.git",
+      "commit": "dd2b995",
+      "lang": "go",
+      "test": "go test ./..."
+    }
+  },
+  "tasks": [
+    {
+      "id": "mi-windowed",
+      "repo": "more-itertools",
+      "file": "more_itertools/more.py",
+      "old": "for _ in islice(filler, step - 1, None, step):",
+      "new": "for _ in islice(filler, step, None, step):"
+    },
+    {
+      "id": "mi-split-at",
+      "repo": "more-itertools",
+      "file": "more_itertools/more.py",
+      "old": "            if keep_separator:\n                yield [item]\n            if maxsplit == 1:",
+      "new": "            if keep_separator:\n                yield [item]\n            if maxsplit == 0:"
+    },
+    {
+      "id": "mi-collapse",
+      "repo": "more-itertools",
+      "file": "more_itertools/more.py",
+      "old": "if levels is not None and level > levels:",
+      "new": "if levels is not None and level >= levels:"
+    },
+    {
+      "id": "tz-drop",
+      "repo": "toolz",
+      "file": "toolz/itertoolz.py",
+      "old": "    return itertools.islice(seq, n, None)",
+      "new": "    return itertools.islice(seq, n + 1, None)"
+    },
+    {
+      "id": "tz-take-nth",
+      "repo": "toolz",
+      "file": "toolz/itertoolz.py",
+      "old": "return itertools.islice(seq, 0, None, n)",
+      "new": "return itertools.islice(seq, 1, None, n)"
+    },
+    {
+      "id": "tz-nth",
+      "repo": "toolz",
+      "file": "toolz/itertoolz.py",
+      "old": "        return seq[n]",
+      "new": "        return seq[n - 1]"
+    },
+    {
+      "id": "hu-ordinal",
+      "repo": "humanize",
+      "file": "src/humanize/number.py",
+      "old": "digit = 0 if value % 100 in (11, 12, 13) else value % 10",
+      "new": "digit = 0 if value % 100 in (11, 12) else value % 10"
+    },
+    {
+      "id": "hu-filesize",
+      "repo": "humanize",
+      "file": "src/humanize/filesize.py",
+      "old": "    if abs_bytes < base:\n",
+      "new": "    if abs_bytes <= base:\n"
+    },
+    {
+      "id": "hu-years",
+      "repo": "humanize",
+      "file": "src/humanize/time.py",
+      "old": "    years = delta.days // 365\n    days = delta.days % 365",
+      "new": "    years = delta.days // 365\n    days = delta.days % 366"
+    },
+    {
+      "id": "hu-suffix",
+      "repo": "humanize",
+      "file": "src/humanize/filesize.py",
+      "old": "_(suffix[exp - 1])",
+      "new": "_(suffix[exp])"
+    },
+    {
+      "id": "ca-trim-zero",
+      "repo": "cast",
+      "file": "number.go",
+      "old": "\t\tcase '0':\n\t\t\tfoundZero = true",
+      "new": "\t\tcase '0':\n\t\t\tfoundZero = false"
+    },
+    {
+      "id": "ca-bool-int8",
+      "repo": "cast",
+      "file": "basic.go",
+      "old": "\tcase int8:\n\t\treturn b != 0, nil",
+      "new": "\tcase int8:\n\t\treturn b == 0, nil"
+    },
+    {
+      "id": "ca-number-re",
+      "repo": "cast",
+      "file": "number.go",
+      "old": "`^([-+]?\\d*)(\\.\\d*)?$`",
+      "new": "`^([-+]?\\d+)(\\.\\d*)?$`"
+    },
+    {
+      "id": "sv-lte",
+      "repo": "semver",
+      "file": "version.go",
+      "old": "return v.Compare(o) <= 0",
+      "new": "return v.Compare(o) < 0"
+    },
+    {
+      "id": "sv-prerelease",
+      "repo": "semver",
+      "file": "version.go",
+      "old": "\tif ps == \"\" {\n\t\treturn 1\n\t}",
+      "new": "\tif ps == \"\" {\n\t\treturn -1\n\t}"
+    },
+    {
+      "id": "sv-incminor",
+      "repo": "semver",
+      "file": "version.go",
+      "old": "\tvNext.patch = 0\n\tif v.minor == math.MaxUint64",
+      "new": "\tif v.minor == math.MaxUint64"
+    },
+    {
+      "id": "sv-patch-cmp",
+      "repo": "semver",
+      "file": "version.go",
+      "old": "if d := compareSegment(v.Patch(), o.Patch()); d != 0 {",
+      "new": "if d := compareSegment(o.Patch(), v.Patch()); d != 0 {"
+    }
+  ]
+}

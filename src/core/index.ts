@@ -14,8 +14,19 @@ export type Result = {
   before: number;        // tokens in
   after: number;         // tokens out (including the footer)
   text: string;          // what the model sees
-  skipped?: "small" | "no-gain";
+  skipped?: "small" | "no-gain" | "file-read";
 };
+
+/*
+ * A file the agent asked to read (Claude Code's Read tool numbers each line: "  12\tcode", or "12→code")
+ * is never compressed: the agent wants that exact text, and folding "similar" lines of code changes its meaning.
+ */
+export function looksLikeFileRead(text: string): boolean {
+  const lines = text.split("\n").filter((l) => l.trim() !== "").slice(0, 200);
+  if (lines.length < 5) return false;
+  const numbered = lines.filter((l) => /^\s*\d+(\t|→)/.test(l)).length;
+  return numbered / lines.length >= 0.8;
+}
 
 export function detect(text: string): Kind {
   if (looksLikeJson(text)) return "json";
@@ -36,6 +47,7 @@ export function compress(text: string, opts: { kind?: Kind; minTokens?: number; 
   const before = tokens(text);
   const kind = opts.kind ?? detect(text);
   if (before < minTokens) return { kind, id, before, after: before, text, skipped: "small" };
+  if (!opts.kind && looksLikeFileRead(text)) return { kind, id, before, after: before, text, skipped: "file-read" };
 
   let out: string;
   try { out = run[kind](text); } catch { out = compressLogs(text); }

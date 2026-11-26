@@ -23,6 +23,9 @@ export function open() {
     CREATE TABLE IF NOT EXISTS traces (id TEXT PRIMARY KEY, ts INTEGER, provider TEXT, agent TEXT, model TEXT, before INTEGER, after INTEGER, blocks TEXT, status INTEGER, demo INTEGER DEFAULT 0);
     CREATE INDEX IF NOT EXISTS traces_ts ON traces(ts);
     CREATE TABLE IF NOT EXISTS originals (id TEXT PRIMARY KEY, text TEXT, compressed TEXT);
+    CREATE TABLE IF NOT EXISTS requests (id TEXT PRIMARY KEY, ts INTEGER, provider TEXT, agent TEXT, model TEXT,
+      system INTEGER, tools INTEGER, tool_results INTEGER, tool_results_sent INTEGER, tool_calls INTEGER, conversation INTEGER);
+    CREATE INDEX IF NOT EXISTS requests_ts ON requests(ts);
   `);
   return db;
 }
@@ -68,4 +71,19 @@ export function summary(days = 30) {
   }
   const labels = Array.from({ length: days }, (_, i) => new Date(since + (i + 1) * 864e5).toLocaleDateString("en-US", { month: "short", day: "numeric" }));
   return { totals, daily, agents, kinds, days, labels };
+}
+
+/* Where one request's input tokens go, counted before and after whittle rewrites the tool results. */
+export type Composition = {
+  id: string; ts: number; provider: string; agent: string; model: string;
+  system: number; tools: number; tool_results: number; tool_results_sent: number; tool_calls: number; conversation: number;
+};
+export function saveComposition(c: Composition) {
+  open().prepare("INSERT OR REPLACE INTO requests (id, ts, provider, agent, model, system, tools, tool_results, tool_results_sent, tool_calls, conversation) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)")
+    .run(c.id, c.ts, c.provider, c.agent, c.model, c.system, c.tools, c.tool_results, c.tool_results_sent, c.tool_calls, c.conversation);
+}
+export function compositionSummary(days = 30) {
+  const since = Date.now() - days * 864e5;
+  return open().prepare(`SELECT COUNT(*) requests, COALESCE(SUM(system),0) system, COALESCE(SUM(tools),0) tools, COALESCE(SUM(tool_results),0) tool_results,
+    COALESCE(SUM(tool_results_sent),0) tool_results_sent, COALESCE(SUM(tool_calls),0) tool_calls, COALESCE(SUM(conversation),0) conversation FROM requests WHERE ts >= ?`).get(since);
 }

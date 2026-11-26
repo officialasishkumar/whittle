@@ -56,6 +56,12 @@ describe("compress keeps what matters", () => {
 });
 
 describe("safety", () => {
+  it("never compresses a file the agent asked to read", () => {
+    const src = Array.from({ length: 400 }, (_, i) => `${String(i + 1).padStart(6)}\t\tif v.minor == 0 { return nil } // line ${i + 1}`).join("\n");
+    const r = compress(src);
+    expect(r.skipped).toBe("file-read");
+    expect(r.text).toBe(src);
+  });
   it("leaves small outputs alone", () => {
     const r = compress("ok\n");
     expect(r.skipped).toBe("small");
